@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Last Exam Countdown</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:    #ff3c5f;
+      --orange: #ff8c42;
+      --yellow: #ffe347;
+      --green:  #3cefb4;
+      --blue:   #3c9eff;
+      --purple: #b94fff;
+      --bg:     #0d0d1a;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* ── animated mesh background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 20%, rgba(255,60,95,.18) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 60% at 80% 80%, rgba(60,158,255,.18) 0%, transparent 70%),
+        radial-gradient(ellipse 55% 45% at 50% 55%, rgba(185,79,255,.13) 0%, transparent 70%);
+      animation: bgShift 8s ease-in-out infinite alternate;
+      z-index: 0;
+    }
+
+    @keyframes bgShift {
+      0%   { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(40deg); }
+    }
+
+    /* ── floating particles ── */
+    .particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      opacity: .45;
+      animation: float linear infinite;
+    }
+
+    @keyframes float {
+      0%   { transform: translateY(110vh) scale(.6); opacity: 0; }
+      10%  { opacity: .45; }
+      90%  { opacity: .45; }
+      100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+    }
+
+    /* ── header ── */
+    header {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      text-align: center;
+      padding: 48px 20px 20px;
+    }
+
+    .header-label {
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      font-size: clamp(12px, 2vw, 16px);
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      color: var(--yellow);
+      margin-bottom: 10px;
+      opacity: .8;
+    }
+
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(52px, 12vw, 130px);
+      line-height: 1;
+      background: linear-gradient(135deg, var(--red), var(--orange), var(--yellow), var(--green), var(--blue), var(--purple));
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradientSlide 4s ease infinite;
+      filter: drop-shadow(0 0 40px rgba(255,140,66,.35));
+    }
+
+    @keyframes gradientSlide {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      font-size: clamp(13px, 2.5vw, 18px);
+      color: rgba(255,255,255,.5);
+      letter-spacing: 2px;
+    }
+
+    /* ── target time display ── */
+    .target-display {
+      position: relative;
+      z-index: 2;
+      margin: 10px auto 0;
+      padding: 8px 28px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 100px;
+      background: rgba(255,255,255,.05);
+      color: rgba(255,255,255,.6);
+      font-size: 13px;
+      letter-spacing: 1px;
+      backdrop-filter: blur(10px);
+    }
+
+    /* ── countdown grid ── */
+    .countdown-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      gap: clamp(12px, 3vw, 32px);
+      margin: 60px auto 0;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 16px;
+    }
+
+    .unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card {
+      position: relative;
+      width: clamp(80px, 18vw, 150px);
+      height: clamp(90px, 20vw, 165px);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: default;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 20px;
+      z-index: -1;
+      animation: borderSpin 3s linear infinite;
+    }
+
+    .card-inner {
+      position: absolute;
+      inset: 2px;
+      border-radius: 16px;
+      background: rgba(13,13,26,.85);
+      backdrop-filter: blur(20px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(42px, 10vw, 90px);
+      line-height: 1;
+      transition: transform .15s ease;
+    }
+
+    .card:hover .card-value { transform: scale(1.08); }
+
+    /* per-unit colours */
+    .unit:nth-child(1) .card::before { background: linear-gradient(135deg, var(--red), var(--orange)); }
+    .unit:nth-child(2) .card::before { background: linear-gradient(135deg, var(--orange), var(--yellow)); }
+    .unit:nth-child(3) .card::before { background: linear-gradient(135deg, var(--green), var(--blue)); }
+    .unit:nth-child(4) .card::before { background: linear-gradient(135deg, #7b9fff, #a8b8ff); }
+
+    .unit:nth-child(1) .card-value { color: var(--red); }
+    .unit:nth-child(2) .card-value { color: var(--orange); }
+    .unit:nth-child(3) .card-value { color: var(--green); }
+    .unit:nth-child(4) .card-value { color: #d0d8ff; }
+
+    @keyframes borderSpin {
+      0%   { opacity: .7; }
+      50%  { opacity: 1; }
+      100% { opacity: .7; }
+    }
+
+    .unit-label {
+      font-size: clamp(10px, 2vw, 14px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.45);
+    }
+
+    /* separators */
+    .sep {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(40px, 8vw, 80px);
+      color: rgba(255,255,255,.2);
+      align-self: flex-start;
+      margin-top: clamp(20px, 5vw, 40px);
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.15;} }
+
+    /* ── progress bar ── */
+    .progress-wrap {
+      position: relative;
+      z-index: 2;
+      width: min(600px, 90vw);
+      margin: 50px auto 0;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: rgba(255,255,255,.4);
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 100px;
+      background: rgba(255,255,255,.08);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 100px;
+      background: linear-gradient(90deg, var(--red), var(--orange), var(--yellow), var(--green), var(--blue), var(--purple));
+      background-size: 300% 100%;
+      animation: gradientSlide 3s ease infinite;
+      transition: width .5s ease;
+    }
+
+    /* ── done state ── */
+    .done-msg {
+      display: none;
+      position: relative;
+      z-index: 2;
+      margin: 80px auto 0;
+      text-align: center;
+    }
+
+    .done-msg .emoji { font-size: 80px; animation: pop .6s cubic-bezier(.36,2,.5,1); }
+    .done-msg h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(40px, 10vw, 90px);
+      background: linear-gradient(135deg, var(--yellow), var(--orange));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    @keyframes pop {
+      0%   { transform: scale(0); }
+      80%  { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    /* ── footer ── */
+    footer {
+      position: relative;
+      z-index: 2;
+      margin: 60px auto 30px;
+      font-size: 12px;
+      color: rgba(255,255,255,.2);
+      letter-spacing: 2px;
+    }
+
+    /* pulse ring on seconds card */
+    .pulse-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      animation: pulseRing 1s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulseRing {
+      0%   { box-shadow: 0 0 0 0 rgba(180,195,255,.3); }
+      100% { box-shadow: 0 0 0 16px rgba(180,195,255,0); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- particles -->
+<div class="particles" id="particles"></div>
+
+<!-- header -->
+<header>
+  <div class="header-label">⏳ Countdown to</div>
+  <h1>Last Exam</h1>
+  <p class="subtitle">Stay focused — you've got this 💪</p>
+</header>
+
+<div class="target-display" id="targetDisplay">Loading...</div>
+
+<!-- countdown -->
+<div class="countdown-wrap" id="countdownWrap">
+  <div class="unit">
+    <div class="card">
+      <div class="card-inner">
+        <span class="card-value" id="hours">00</span>
+      </div>
+    </div>
+    <div class="unit-label">Hours</div>
+  </div>
+
+  <div class="sep">:</div>
+
+  <div class="unit">
+    <div class="card">
+      <div class="card-inner">
+        <span class="card-value" id="minutes">00</span>
+      </div>
+    </div>
+    <div class="unit-label">Minutes</div>
+  </div>
+
+  <div class="sep">:</div>
+
+  <div class="unit">
+    <div class="card">
+      <div class="card-inner">
+        <span class="card-value" id="seconds">00</span>
+        <div class="pulse-ring"></div>
+      </div>
+    </div>
+    <div class="unit-label">Seconds</div>
+  </div>
+</div>
+
+<!-- progress -->
+<div class="progress-wrap" id="progressWrap">
+  <div class="progress-label">
+    <span>Time elapsed</span>
+    <span id="progressPct">0%</span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- done -->
+<div class="done-msg" id="doneMsg">
+  <div class="emoji">🎉</div>
+  <h2>Exam Time!</h2>
+  <p style="color:rgba(255,255,255,.5);margin-top:10px;font-size:18px;">Good luck — go get it!</p>
+</div>
+
+<footer>LAST EXAM TIMER &nbsp;·&nbsp; GOOD LUCK</footer>
+
+<script>
+  /* ── particles ── */
+  const colors = ['#ff3c5f','#ff8c42','#ffe347','#3cefb4','#3c9eff','#b94fff'];
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 14 + 5;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${Math.random()*14+8}s;
+      animation-delay:${Math.random()*-20}s;
+    `;
+    container.appendChild(p);
+  }
+
+  /* ── target: tomorrow 12:00 noon ── */
+  const now   = new Date();
+  const target = new Date(now);
+  target.setDate(target.getDate() + 1);
+  target.setHours(12, 0, 0, 0);
+
+  const totalDuration = target - now; // ms from page load to target
+
+  /* display target time */
+  document.getElementById('targetDisplay').textContent =
+    '📅  ' + target.toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'})
+    + '  ·  12:00 PM';
+
+  const pad = n => String(n).padStart(2, '0');
+
+  function tick() {
+    const diff = target - Date.now();
+
+    if (diff <= 0) {
+      document.getElementById('countdownWrap').style.display = 'none';
+      document.getElementById('progressWrap').style.display  = 'none';
+      document.getElementById('doneMsg').style.display       = 'block';
+      document.getElementById('hours').textContent   = '00';
+      document.getElementById('minutes').textContent = '00';
+      document.getElementById('seconds').textContent = '00';
+      return;
+    }
+
+    const totalSecs = Math.floor(diff / 1000);
+    const h = Math.floor(totalSecs / 3600);
+    const m = Math.floor((totalSecs % 3600) / 60);
+    const s = totalSecs % 60;
+
+    document.getElementById('hours').textContent   = pad(h);
+    document.getElementById('minutes').textContent = pad(m);
+    document.getElementById('seconds').textContent = pad(s);
+
+    const elapsed = totalDuration - diff;
+    const pct = Math.min(100, (elapsed / totalDuration) * 100).toFixed(1);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPct').textContent  = pct + '%';
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
